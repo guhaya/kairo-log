@@ -631,7 +631,7 @@
     $('seg').innerHTML = planOrder().map(mk).join('');
     const legacy = legacyOrder();
     const lw = $('seg-legacy');
-    lw.innerHTML = legacy.length ? '<span class="lbl">Old PPL</span>' + legacy.map(mk).join('') : '';
+    lw.innerHTML = legacy.length ? '<span class="lbl">Previous plans</span>' + legacy.map(mk).join('') : '';
     lw.classList.toggle('hidden', !legacy.length);
     document.querySelectorAll('#seg button, #seg-legacy button').forEach((b) => {
       b.addEventListener('click', () => {
@@ -687,6 +687,7 @@
   function rangeText(ex) {
     const r = String(ex.rep_range || '').replace(/\s*s$/, '');
     const k = kind(ex);
+    if (/^failure$/i.test(r)) return k === 'sec' ? 'failure (log seconds)' : 'failure';
     if (k === 'sec') return r + ' sec';
     if (k === 'dist') return r + ' m';
     return r + ' reps' + (ex.per ? ' per ' + ex.per : '');
@@ -824,7 +825,8 @@
   function renderSessHead(sess) {
     const el = $('sess-head'); if (!el) return;
     const date = $('session-date').value;
-    if (!R90_TYPES.includes(currentType)) { el.innerHTML = '<div class="sh-lbl">OLD PPL · LOGGING ONLY</div><div class="sh-big">' + escapeHtml(currentType.toUpperCase()) + '</div>'; return; }
+    if (PREV_PPL_TYPES.includes(currentType)) { el.innerHTML = '<div class="sh-lbl">OLD PPL · LOGGING ONLY</div><div class="sh-big">' + escapeHtml(currentType.toUpperCase()) + '</div>'; return; }
+    if (PREV_UL_TYPES.includes(currentType)) { el.innerHTML = '<div class="sh-lbl">PREVIOUS SPLIT · LOGGING ONLY</div><div class="sh-big">' + escapeHtml(currentType.toUpperCase()) + '</div>'; return; }
     const done = realSessions().filter((s) => R90_TYPES.includes(s.session_type) && s.session_date >= R90.start && (s.exercises || []).some((e) => (e.sets || []).length));
     const saved = done.find((s) => s.session_date === date && s.session_type === currentType);
     const n = done.filter((s) => s.session_date < date || (s.session_date === date && s !== saved && saved == null)).length + 1;
@@ -873,9 +875,10 @@
         '</div><div class="set-msg" data-msg="' + s + '"></div>';
     }
     const range = ex.sets + ' sets × ' + rangeText(ex) + ' · rest ' + ex.rest;
+    const cue = ex.cue ? '<div class="ex-meta">' + escapeHtml(ex.cue) + '</div>' : '';
     el.innerHTML =
       '<div class="ex-lbl">EXERCISE ' + String(idx + 1).padStart(2, '0') + '</div><div class="ex-head"><div class="ex-name">' + escapeHtml(ex.name) + '</div></div>' +
-      '<div class="ex-meta">' + escapeHtml(range) + '</div>' +
+      '<div class="ex-meta">' + escapeHtml(range) + '</div>' + cue +
       '<div class="ex-last">' + lastHtml + '</div>' +
       '<div class="ex-tools">' +
         (sugg.length ? '<button type="button" class="mini" data-act="last">Use last</button>' : '') +
@@ -1270,8 +1273,11 @@
   const REVIEWS = ['2026-12-07', '2026-12-21', '2027-01-04', '2027-01-18', '2027-02-01', '2027-02-15'];
   const ASSESS = [['Week 4', '2026-12-21'], ['Week 8', '2027-01-18'], ['Week 12', '2027-02-15']];
   const LIGHTS = ['01:30', '01:00', '00:30', '00:15', '00:00', '23:45', '23:30', '23:15', '23:00', '23:00', '22:45', '22:45'];
-  const MAIN_LIFTS = ['Barbell back squat', 'Romanian deadlift', 'Barbell bench press', 'Chest-supported row', 'Lat pulldown', 'Hack squat', 'Incline Smith machine press', 'Dumbbell shrug'];
-  const R90_TYPES = ['Lower A', 'Upper B', 'Lower B', 'Upper A'];
+  const MAIN_LIFTS = ['Squat', 'Leg press', 'Incline barbell bench press', 'Neutral-grip pull-up', 'Seated Smith machine shoulder press', 'Close-grip bench press', 'Barbell back squat', 'Incline Smith machine press', 'Neutral-grip lat pulldown', 'Seated cable row'];
+  const CURRENT_TYPES = ['Chest & Abs', 'Back', 'Shoulders & Arms', 'Leg Day'];
+  const PREV_UL_TYPES = ['Lower A', 'Upper B', 'Lower B', 'Upper A'];
+  const PREV_PPL_TYPES = ['Push', 'Pull', 'Legs'];
+  const R90_TYPES = CURRENT_TYPES.concat(PREV_UL_TYPES);
   const CARDIO_TYPES = ['Incline walk', 'Cycling', 'Elliptical', 'Other'];
   const DAILY_FIELDS = [
     { k: 'weight_kg', step: 0.1, label: 'Morning weight', unit: 'kg', min: 30, max: 250, int: false, ph: 'e.g. 92.4' },
